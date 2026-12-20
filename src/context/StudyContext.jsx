@@ -1,24 +1,28 @@
 import { createContext, useContext, useState } from 'react'
 
-// 1. 게시판 만들기
 const StudyContext = createContext(null)
 
-// 2. 게시판을 설치하는 컴포넌트
 export function StudyProvider({ children }) {
   const [attempts, setAttempts] = useState([])
+  const [goal, setGoal] = useState(null) // ★ 목표 칸 (처음엔 비어 있음)
 
   function addAttempt(attempt) {
     setAttempts([...attempts, attempt])
   }
 
+  // ★ 목표 저장하기
+  function saveGoal(newGoal) {
+    setGoal(newGoal)
+  }
+
   return (
-    <StudyContext.Provider value={{ attempts, addAttempt }}>
+    // ★ goal, saveGoal도 게시판에 같이 붙이기
+    <StudyContext.Provider value={{ attempts, addAttempt, goal, saveGoal }}>
       {children}
     </StudyContext.Provider>
   )
 }
 
-// 3. 게시판을 보러 가는 함수
 export function useStudy() {
   return useContext(StudyContext)
 }
