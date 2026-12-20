@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import allQuestions from '../mocks/questions.json'
 import QuestionCard from '../components/QuestionCard'
 import ResultBadge from '../components/ResultBadge'
+import { useStudy } from '../context/StudyContext'
 
 // ★ 문제 40개에서 개념 이름만 뽑아서, 겹치는 건 하나로 모으기
 const concepts = [...new Set(allQuestions.map((q) => q.concept))]
@@ -12,9 +13,9 @@ export default function QuizPage() {
   const [index, setIndex] = useState(0)
   const [selected, setSelected] = useState(null)
   const [submitted, setSubmitted] = useState(false)
-  const [attempts, setAttempts] = useState([])
+  const { attempts, addAttempt } = useStudy()
 
-  const questions = allQuestions.filter((q) => q.concept === concept) // ★
+  const questions = allQuestions.filter((q) => q.concept === concept) 
   const question = questions[index]
   const isCorrect = selected === question.answer
   const isLast = index === questions.length - 1
@@ -28,18 +29,15 @@ export default function QuizPage() {
   }
 
   function submit() {
-    setSubmitted(true)
-    setAttempts([
-      ...attempts,
-      {
-        questionId: question.id,
-        concept, // ★
-        selected,
-        isCorrect,
-        createdAt: new Date().toISOString(),
-      },
-    ])
-  }
+  setSubmitted(true)
+  addAttempt({
+    questionId: question.id,
+    concept,
+    selected,
+    isCorrect,
+    createdAt: new Date().toISOString(),
+  })
+}
 
   function next() {
     setIndex(index + 1)
