@@ -1,0 +1,48 @@
+// 학습 코치 API 서버를 부르는 함수 모음
+// vite.config.js의 proxy 설정 덕분에 '/api/...'로 부르면 FastAPI 서버(8000번)로 간다.
+
+async function request(path, options = {}) {
+  const res = await fetch(`/api${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+    ...options,
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.detail || `서버 요청 실패 (${res.status})`)
+  }
+  return res.json()
+}
+
+// 공부할 수 있는 개념 목록
+export function getConcepts() {
+  return request('/concepts')
+}
+
+// 이름으로 학습자 등록 (이미 있으면 그 학생 번호를 돌려줌)
+export function registerLearner(name) {
+  return request('/learners', { method: 'POST', body: JSON.stringify({ name }) })
+}
+
+// 문제 하나 받기 (정답은 들어 있지 않음). exclude: 이미 낸 문제 id 목록
+export function getQuestion(concept, exclude = []) {
+  const params = new URLSearchParams({ concept, exclude: exclude.join(',') })
+  return request(`/question?${params}`)
+}
+
+// 답 제출 → 채점 결과, (틀리면) 코치 판단과 Claude 설명
+export function submitAnswer({ learnerId, questionId, chosen, target }) {
+  return request('/answer', {
+    method: 'POST',
+    body: JSON.stringify({
+      learner_id: learnerId,
+      question_id: questionId,
+      chosen,
+      target,
+    }),
+  })
+}
+
+// 개념별 풀이 요약 (DB 기록)
+export function getSummary(learnerId) {
+  return request(`/learners/${learnerId}/summary`)
+}

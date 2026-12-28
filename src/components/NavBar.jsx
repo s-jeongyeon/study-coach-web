@@ -4,7 +4,6 @@ const menus = [
   { to: '/quiz', label: '문제 풀이' },
   { to: '/dashboard', label: '학습 기록' },
   { to: '/goals', label: '학습 목표' },
-  { to: 'explain/q1', label: '설명 테스트' }
 ]
 
 export default function NavBar() {
