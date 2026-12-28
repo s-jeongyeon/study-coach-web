@@ -46,3 +46,9 @@ export function submitAnswer({ learnerId, questionId, chosen, target }) {
 export function getSummary(learnerId) {
   return request(`/learners/${learnerId}/summary`)
 }
+
+
+// 학습 기록 화면에 필요한 것 한 번에 (요약, 개념별 정답률, 최근 오답, 설명 방식별 효과)
+export function getDashboard(learnerId) {
+  return request(`/learners/${learnerId}/dashboard`)
+}

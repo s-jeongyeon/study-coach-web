@@ -1,13 +1,37 @@
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { useStudy } from '../context/StudyContext'
-import allQuestions from '../mocks/questions.json'
+import { getDashboard } from '../api'
 import AccuracyChart from '../components/AccuracyChart'
+import StyleBadge from '../components/StyleBadge'
+import LoginForm from '../components/LoginForm'
 
 export default function DashboardPage() {
-  const { attempts } = useStudy()
+  const { learner } = useStudy()
+  const [data, setData] = useState(null)   // 서버가 보내 준 학습 기록
+  const [error, setError] = useState('')
+
+  // 화면이 열리면 서버(DB)에서 내 학습 기록을 가져온다
+  useEffect(() => {
+    if (!learner) return
+    getDashboard(learner.learner_id)
+      .then(setData)
+      .catch((err) => setError(`기록을 불러오지 못했어요. API 서버가 켜져 있는지 확인해 주세요. (${err.message})`))
+  }, [learner])
+
+  if (!learner) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">내 학습 기록</h1>
+        <LoginForm />
+      </div>
+    )
+  }
+  if (error) return <p className="text-red-600">{error}</p>
+  if (!data) return <p className="text-gray-500">기록을 불러오는 중…</p>
 
   // 아직 푼 문제가 없을 때
-  if (attempts.length === 0) {
+  if (data.total === 0) {
     return (
       <div className="space-y-4">
         <h1 className="text-2xl font-bold">내 학습 기록</h1>
@@ -19,89 +43,89 @@ export default function DashboardPage() {
     )
   }
 
-  // ① 전체 요약
-  const correctCount = attempts.filter((a) => a.isCorrect).length
-  const totalRate = Math.round((correctCount / attempts.length) * 100)
-
-  // ② 개념별 정답률
-  const concepts = [...new Set(attempts.map((a) => a.concept))]
-  const stats = concepts.map((name) => {
-    const list = attempts.filter((a) => a.concept === name)
-    const correct = list.filter((a) => a.isCorrect).length
-    return {
-      name,
-      total: list.length,
-      accuracy: Math.round((correct / list.length) * 100),
-    }
-  })
-
-  // ③ 자주 틀리는 개념 TOP 3 (정답률 낮은 순)
-  const weak = [...stats].sort((a, b) => a.accuracy - b.accuracy).slice(0, 3)
-
-  // ④ 최근 오답 5개 (최신 순)
-  const recentWrong = attempts
-    .filter((a) => !a.isCorrect)
-    .slice(-5)
-    .reverse()
-    .map((a) => allQuestions.find((q) => q.id === a.questionId))
+  // 차트는 { name, accuracy } 모양을 쓴다
+  const chartData = data.concepts.map((c) => ({ name: c.concept, accuracy: c.accuracy }))
+  // 자주 틀리는 개념 TOP 3 (정답률 낮은 순)
+  const weak = [...data.concepts].sort((a, b) => a.accuracy - b.accuracy).slice(0, 3)
 
   return (
     <div className="space-y-8">
-      <h1 className="text-2xl font-bold">내 학습 기록</h1>
+      <h1 className="text-2xl font-bold">{learner.name}님의 학습 기록</h1>
 
       {/* ① 요약 카드 3개 */}
       <div className="grid grid-cols-3 gap-4">
         <div className="rounded-xl border bg-white p-4">
           <p className="text-sm text-gray-500">푼 문제</p>
-          <p className="text-2xl font-bold">{attempts.length}</p>
+          <p className="text-2xl font-bold">{data.total}</p>
         </div>
         <div className="rounded-xl border bg-white p-4">
           <p className="text-sm text-gray-500">맞힌 문제</p>
-          <p className="text-2xl font-bold">{correctCount}</p>
+          <p className="text-2xl font-bold">{data.correct}</p>
         </div>
         <div className="rounded-xl border bg-white p-4">
           <p className="text-sm text-gray-500">정답률</p>
-          <p className="text-2xl font-bold">{totalRate}%</p>
+          <p className="text-2xl font-bold">{data.rate}%</p>
         </div>
       </div>
 
       {/* ② 개념별 정답률 차트 */}
       <section className="rounded-xl border bg-white p-4">
         <h2 className="mb-4 font-semibold">개념별 정답률</h2>
-        <AccuracyChart data={stats} />
+        <AccuracyChart data={chartData} />
       </section>
 
       {/* ③ 자주 틀리는 개념 */}
       <section className="rounded-xl border bg-white p-4">
         <h2 className="mb-3 font-semibold">자주 틀리는 개념</h2>
         <ol className="space-y-2">
-          {weak.map((s, i) => (
-            <li key={s.name} className="flex justify-between">
-              <span>{i + 1}. {s.name}</span>
+          {weak.map((c, i) => (
+            <li key={c.concept} className="flex justify-between">
+              <span>{i + 1}. {c.concept}</span>
               <span className="text-gray-500">
-                정답률 {s.accuracy}% ({s.total}문제)
+                정답률 {c.accuracy}% ({c.total}문제)
               </span>
             </li>
           ))}
         </ol>
       </section>
 
-      {/* ④ 최근 오답 */}
+      {/* ④ 나에게 잘 맞는 설명 방식 (코치가 기록한 효과) */}
+      <section className="rounded-xl border bg-white p-4">
+        <h2 className="mb-1 font-semibold">나에게 잘 맞는 설명 방식</h2>
+        <p className="mb-3 text-xs text-gray-500">
+          그 방식으로 설명을 듣고, 다음 문제를 맞힌 비율이에요.
+        </p>
+        {data.styles.length === 0 ? (
+          <p className="text-gray-500">설명을 듣고 다음 문제를 풀면 여기에 쌓여요.</p>
+        ) : (
+          <ul className="space-y-2">
+            {data.styles.map((s) => (
+              <li key={s.style} className="flex items-center justify-between">
+                <StyleBadge style={s.style} />
+                <span className="text-sm text-gray-600">
+                  {s.helped}/{s.used}번 효과 ({s.rate}%)
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      {/* ⑤ 최근 오답 */}
       <section className="rounded-xl border bg-white p-4">
         <h2 className="mb-3 font-semibold">최근 오답</h2>
-        {recentWrong.length === 0 ? (
+        {data.recent_wrong.length === 0 ? (
           <p className="text-gray-500">아직 틀린 문제가 없어요. 대단해요!</p>
         ) : (
-          <ul className="space-y-3">
-            {recentWrong.map((q, i) => (
-              <li key={i} className="flex items-center justify-between gap-4">
-                <span className="text-sm">
-                  <span className="mr-2 rounded bg-gray-100 px-2 py-0.5 text-xs">{q.concept}</span>
-                  {q.question}
-                </span>
-                <Link to={`/explain/${q.id}`} className="shrink-0 text-sm text-indigo-600">
-                  설명 보기
-                </Link>
+          <ul className="space-y-4">
+            {data.recent_wrong.map((w, i) => (
+              <li key={i} className="space-y-1 text-sm">
+                <p>
+                  <span className="mr-2 rounded bg-gray-100 px-2 py-0.5 text-xs">{w.concept}</span>
+                  {w.question}
+                </p>
+                <p className="text-red-600">내 답: {w.my_answer}</p>
+                <p className="text-green-700">정답: {w.answer}</p>
               </li>
             ))}
           </ul>
