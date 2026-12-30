@@ -52,3 +52,22 @@ export function getSummary(learnerId) {
 export function getDashboard(learnerId) {
   return request(`/learners/${learnerId}/dashboard`)
 }
+
+
+// 저장된 학습 목표와 오늘 푼 문제 수
+export function getGoal(learnerId) {
+  return request(`/learners/${learnerId}/goal`)
+}
+
+// 학습 목표 저장 (있으면 덮어씀)
+export function saveGoal(learnerId, { text, examDate, dailyTarget, focusConcepts }) {
+  return request(`/learners/${learnerId}/goal`, {
+    method: 'PUT',
+    body: JSON.stringify({
+      text,
+      exam_date: examDate,
+      daily_target: Number(dailyTarget),
+      focus_concepts: focusConcepts,
+    }),
+  })
+}
