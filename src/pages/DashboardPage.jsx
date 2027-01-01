@@ -45,8 +45,13 @@ export default function DashboardPage() {
 
   // 차트는 { name, accuracy } 모양을 쓴다
   const chartData = data.concepts.map((c) => ({ name: c.concept, accuracy: c.accuracy }))
-  // 자주 틀리는 개념 TOP 3 (정답률 낮은 순)
-  const weak = [...data.concepts].sort((a, b) => a.accuracy - b.accuracy).slice(0, 3)
+  // 숙달한 개념 (최근 3문제 연속 정답)
+  const mastered = data.concepts.filter((c) => c.mastered)
+  // 다음에 복습할 개념 TOP 3: 숙달 안 한 것 중 정답률 낮은 순
+  const weak = data.concepts
+    .filter((c) => !c.mastered)
+    .sort((a, b) => a.accuracy - b.accuracy)
+    .slice(0, 3)
 
   return (
     <div className="space-y-8">
@@ -74,9 +79,27 @@ export default function DashboardPage() {
         <AccuracyChart data={chartData} />
       </section>
 
-      {/* ③ 자주 틀리는 개념 */}
+      {/* ③ 숙달한 개념 */}
       <section className="rounded-xl border bg-white p-4">
-        <h2 className="mb-3 font-semibold">자주 틀리는 개념</h2>
+        <h2 className="mb-1 font-semibold">숙달한 개념</h2>
+        <p className="mb-3 text-xs text-gray-500">최근 3문제를 연속으로 맞힌 개념이에요.</p>
+        {mastered.length === 0 ? (
+          <p className="text-gray-500">아직 없어요. 한 개념을 3문제 연속으로 맞혀 보세요!</p>
+        ) : (
+          <div className="flex flex-wrap gap-2">
+            {mastered.map((c) => (
+              <span key={c.concept} className="rounded-full bg-green-100 px-3 py-1 text-sm text-green-800">
+                ✓ {c.concept}
+              </span>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* ③-2 다음에 복습할 개념 */}
+      <section className="rounded-xl border bg-white p-4">
+        <h2 className="mb-3 font-semibold">다음에 복습할 개념</h2>
+        {weak.length === 0 && <p className="text-gray-500">푼 개념을 모두 숙달했어요. 대단해요!</p>}
         <ol className="space-y-2">
           {weak.map((c, i) => (
             <li key={c.concept} className="flex justify-between">

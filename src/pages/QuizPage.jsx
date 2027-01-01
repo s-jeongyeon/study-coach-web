@@ -4,10 +4,10 @@ import ResultBadge from '../components/ResultBadge'
 import LoginForm from '../components/LoginForm'
 import ExplainPanel from '../components/ExplainPanel'
 import { useStudy } from '../context/StudyContext'
-import { getConcepts, getQuestion, submitAnswer } from '../api'
+import { getConcepts, getGoal, getQuestion, submitAnswer } from '../api'
 
 export default function QuizPage() {
-  const { learner, logout, attempts, addAttempt, setLastExplain } = useStudy()
+  const { learner, logout, setLastExplain } = useStudy()
 
   const [concepts, setConcepts] = useState([])
   const [target, setTarget] = useState(null)     // 학생이 고른 목표 개념
@@ -18,8 +18,7 @@ export default function QuizPage() {
   const [result, setResult] = useState(null)     // 서버가 준 채점 결과
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-
-  const correctCount = attempts.filter((a) => a.isCorrect).length
+  const [today, setToday] = useState({ count: 0, target: null }) // 오늘 푼 문제 수 (DB 기준)
 
   // ① 처음 한 번: 개념 목록을 서버에서 받아 온다
   useEffect(() => {
@@ -30,6 +29,10 @@ export default function QuizPage() {
         startConcept(list[0])
       })
       .catch((err) => setError(`개념 목록을 받지 못했어요: ${err.message}`))
+    // 오늘 푼 문제 수와 하루 목표 (새로고침해도 DB에서 다시 센다)
+    getGoal(learner.learner_id)
+      .then((data) => setToday({ count: data.today_count, target: data.goal?.daily_target ?? null }))
+      .catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [learner])
 
@@ -68,13 +71,7 @@ export default function QuizPage() {
         target,
       })
       setResult(res)
-      addAttempt({
-        questionId: question.id,
-        concept: question.concept,
-        selected,
-        isCorrect: res.correct,
-        createdAt: new Date().toISOString(),
-      })
+      setToday((t) => ({ ...t, count: t.count + 1 }))
       if (!res.correct) {
         // 학습 기록 화면의 '설명 보기'에서 다시 볼 수 있게 문제·내 답·서버 응답을 저장
         setLastExplain({ question, selected, result: res })
@@ -192,7 +189,7 @@ export default function QuizPage() {
       </div>
 
       <p className="text-sm text-gray-400">
-        지금까지 {attempts.length}문제를 풀었어요 (맞힌 문제 {correctCount}개)
+        오늘 {today.count}문제를 풀었어요{today.target && ` (하루 목표 ${today.target}문제)`}
       </p>
     </div>
   )

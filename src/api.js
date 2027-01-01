@@ -8,6 +8,15 @@ async function request(path, options = {}) {
   })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
+    // DB에 없는 학습자 번호면(기록을 지웠거나 다른 컴퓨터) 저장된 이름을 지우고 다시 입력받는다
+    if (res.status === 404 && String(body.detail).startsWith('등록되지 않은 학습자')) {
+      try {
+        localStorage.removeItem('learner')
+      } catch {
+        // 무시
+      }
+      window.location.reload()
+    }
     throw new Error(body.detail || `서버 요청 실패 (${res.status})`)
   }
   return res.json()

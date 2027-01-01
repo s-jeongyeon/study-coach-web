@@ -13,18 +13,8 @@ function loadLearner() {
 }
 
 export function StudyProvider({ children }) {
-  const [attempts, setAttempts] = useState([])
-  const [goal, setGoal] = useState(null)
   const [learner, setLearner] = useState(loadLearner) // { learner_id, name }
   const [lastExplain, setLastExplain] = useState(null) // 마지막으로 틀린 문제와 서버 응답
-
-  function addAttempt(attempt) {
-    setAttempts((prev) => [...prev, attempt])
-  }
-
-  function saveGoal(newGoal) {
-    setGoal(newGoal)
-  }
 
   // 이름으로 서버에 학습자 등록
   async function login(name) {
@@ -49,7 +39,6 @@ export function StudyProvider({ children }) {
   return (
     <StudyContext.Provider
       value={{
-        attempts, addAttempt, goal, saveGoal,
         learner, login, logout,
         lastExplain, setLastExplain,
       }}
