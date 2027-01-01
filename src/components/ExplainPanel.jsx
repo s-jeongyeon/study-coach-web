@@ -1,6 +1,13 @@
 import StyleBadge from './StyleBadge'
 import ChatBubble from './ChatBubble'
 
+// Claude가 쓴 **굵게** 표시를 진짜 굵은 글씨로 바꿔서 보여 준다
+function renderBold(text) {
+  return text.split(/\*\*(.+?)\*\*/g).map((part, i) =>
+    i % 2 === 1 ? <strong key={i} className="text-violet-700">{part}</strong> : part,
+  )
+}
+
 const ACTION_LABEL = {
   same: { text: '같은 방식으로 다시 설명', icon: '🔁' },
   switch: { text: '설명 방식을 바꿈', icon: '🔀' },
@@ -30,7 +37,7 @@ export default function ExplainPanel({ result }) {
       </section>
 
       <ChatBubble>
-        <p className="whitespace-pre-line">{result.explanation}</p>
+        <p className="whitespace-pre-line">{renderBold(result.explanation)}</p>
       </ChatBubble>
     </div>
   )
