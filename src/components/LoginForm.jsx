@@ -22,23 +22,29 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-xl border bg-white p-6">
-      <p className="font-semibold">이름을 입력하면 학습 기록이 저장돼요.</p>
+    <form onSubmit={handleSubmit} className="card mx-auto max-w-lg space-y-5 text-center">
+      <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-3xl bg-violet-100 text-5xl">
+        🌱
+      </div>
+      <div className="space-y-1">
+        <p className="text-2xl font-extrabold">반가워요!</p>
+        <p className="text-slate-500">
+          틀리면 쉬운 문제 대신, <b className="text-violet-600">나에게 맞는 설명</b>을 찾아 주는 코치예요.
+          <br />
+          이름을 입력하면 학습 기록이 저장돼요.
+        </p>
+      </div>
       <input
         value={name}
         onChange={(e) => setName(e.target.value)}
         placeholder="예: 정연"
         required
-        className="w-full rounded-lg border px-3 py-2"
+        className="field text-center"
       />
-      <button
-        type="submit"
-        disabled={loading || !name.trim()}
-        className="rounded-lg bg-indigo-600 px-5 py-2 text-white disabled:opacity-40"
-      >
+      <button type="submit" disabled={loading || !name.trim()} className="btn-primary w-full">
         {loading ? '등록하는 중…' : '시작하기'}
       </button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-rose-600">{error}</p>}
     </form>
   )
 }

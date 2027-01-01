@@ -90,27 +90,41 @@ export default function QuizPage() {
   }
 
   if (!learner) {
-    return (
-      <div className="space-y-6">
-        <h1 className="text-2xl font-bold">문제 풀이</h1>
-        <LoginForm />
-      </div>
-    )
+    return <LoginForm />
   }
 
   const submitted = result !== null
   // 제출한 뒤에는 서버가 알려 준 정답을 문제에 붙여서 초록색으로 표시
   const shownQuestion = submitted ? { ...question, answer: result.answer } : question
   const goingToPrereq = submitted && result.next_concept && result.next_concept !== current
+  // 오늘 진행률 (하루 목표가 있을 때만, 100%를 넘지 않게)
+  const todayPercent = today.target ? Math.min(100, Math.round((today.count / today.target) * 100)) : 0
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">문제 풀이</h1>
-        <span className="text-sm text-gray-500">
-          {learner.name}님 ·{' '}
-          <button onClick={logout} className="underline">다른 이름으로</button>
-        </span>
+      <div className="flex items-end justify-between">
+        <div>
+          <p className="text-sm font-bold text-violet-500">안녕하세요, {learner.name}님 👋</p>
+          <h1 className="page-title">문제 풀이</h1>
+        </div>
+        <button onClick={logout} className="text-sm font-semibold text-slate-400 underline hover:text-slate-600">
+          다른 이름으로
+        </button>
+      </div>
+
+      {/* 오늘 진행률 */}
+      <div className="card flex items-center gap-4 py-4">
+        <span className="text-2xl">🔥</span>
+        <div className="flex-1">
+          <p className="mb-1 text-sm font-bold text-slate-600">
+            오늘 {today.count}문제를 풀었어요{today.target && ` (하루 목표 ${today.target}문제)`}
+          </p>
+          {today.target && (
+            <div className="h-3 rounded-full bg-violet-100">
+              <div className="h-3 rounded-full bg-violet-400 transition-all" style={{ width: `${todayPercent}%` }} />
+            </div>
+          )}
+        </div>
       </div>
 
       {/* 개념 고르기 */}
@@ -119,27 +133,24 @@ export default function QuizPage() {
           <button
             key={name}
             onClick={() => startConcept(name)}
-            className={`rounded-full px-4 py-1.5 text-sm ${
-              name === target ? 'bg-indigo-600 text-white' : 'border bg-white text-gray-600'
-            }`}
+            className={`chip ${name === target ? 'chip-on' : ''}`}
           >
             {name}
           </button>
         ))}
       </div>
 
-      {error && <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">{error}</p>}
+      {error && <p className="rounded-2xl border-2 border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">{error}</p>}
 
       {question && (
         <>
-          <p className="text-sm text-gray-500">
+          <div className="flex items-center gap-2 text-sm font-semibold text-slate-500">
             {current !== target && (
-              <span className="mr-2 rounded bg-amber-100 px-2 py-0.5 text-amber-800">
-                선수 개념 복습 중
-              </span>
+              <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-800">🧱 선수 개념 복습 중</span>
             )}
-            {question.concept} · 난이도 {question.level}
-          </p>
+            <span className="rounded-full bg-white px-3 py-1">{question.concept}</span>
+            <span className="rounded-full bg-white px-3 py-1">난이도 {'★'.repeat(question.level)}</span>
+          </div>
 
           <QuestionCard
             question={shownQuestion}
@@ -161,36 +172,24 @@ export default function QuizPage() {
       {submitted && !result.correct && <ExplainPanel result={result} />}
 
       {goingToPrereq && (
-        <p className="text-sm text-amber-700">
-          다음 문제는 '{result.next_concept}'에서 나와요.
+        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-800">
+          다음 문제는 &apos;{result.next_concept}&apos;에서 나와요.
         </p>
       )}
 
-      <div className="flex gap-2">
+      <div className="flex justify-end gap-2">
         {!submitted && question && (
-          <button
-            onClick={submit}
-            disabled={selected === null || loading}
-            className="rounded-lg bg-indigo-600 px-5 py-2 text-white disabled:opacity-40"
-          >
+          <button onClick={submit} disabled={selected === null || loading} className="btn-primary min-w-40">
             {loading ? '채점하고 설명을 준비하는 중…' : '제출하기'}
           </button>
         )}
 
         {submitted && (
-          <button
-            onClick={next}
-            disabled={loading}
-            className="rounded-lg bg-gray-800 px-5 py-2 text-white disabled:opacity-40"
-          >
-            다음 문제
+          <button onClick={next} disabled={loading} className="btn-dark min-w-40">
+            다음 문제 →
           </button>
         )}
       </div>
-
-      <p className="text-sm text-gray-400">
-        오늘 {today.count}문제를 풀었어요{today.target && ` (하루 목표 ${today.target}문제)`}
-      </p>
     </div>
   )
 }
